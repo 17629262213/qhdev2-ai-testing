@@ -1,0 +1,105 @@
+# Android 测试场景配置
+
+# 这个文件展示了如何配置不同的测试场景（personas）
+# 每个场景代表一个独特的用户和设备组合
+
+android_personas:
+  # 场景 1: 中国用户，标准配置
+  - device: "Pixel_6"
+    language: "zh-CN"
+    text_size: "normal"
+    dark_mode: false
+    description: "中文用户，普通字体，浅色模式"
+
+  # 场景 2: 国际用户，大字体
+  - device: "Pixel_7"
+    language: "en-US"
+    text_size: "large"
+    dark_mode: true
+    description: "英文用户，大字体（无障碍），深色模式"
+
+  # 场景 3: 三星设备，小字体
+  - device: "Samsung_Galaxy_S21"
+    language: "zh-CN"
+    text_size: "small"
+    dark_mode: true
+    description: "中文用户，小字体，深色模式"
+
+  # 场景 4: 平板设备
+  - device: "Pixel_Tablet"
+    language: "zh-TW"
+    text_size: "normal"
+    dark_mode: false
+    is_tablet: true
+    description: "繁体中文平板用户"
+
+  # 场景 5: 日文用户
+  - device: "OnePlus_9"
+    language: "ja-JP"
+    text_size: "normal"
+    dark_mode: true
+    description: "日文用户，深色模式"
+
+# Web 测试场景配置
+web_personas:
+  # 场景 1: iPhone 用户
+  - device: "iPhone_14"
+    language: "zh-CN"
+    dark_mode: false
+    description: "中文 iPhone 用户"
+
+  # 场景 2: Android 手机浏览器
+  - device: "Pixel_6"
+    language: "en-US"
+    dark_mode: true
+    description: "英文 Android 用户"
+
+  # 场景 3: iPad 用户
+  - device: "iPad_Pro"
+    language: "zh-CN"
+    dark_mode: false
+    description: "中文 iPad 用户"
+
+# iOS 测试场景配置
+ios_personas:
+  # 场景 1: 标准 iPhone
+  - device: "iPhone_14"
+    language: "zh-CN"
+    text_size: "normal"
+    dark_mode: false
+    description: "中文 iPhone 14 用户"
+
+  # 场景 2: 大屏 iPhone
+  - device: "iPhone_14_Pro_Max"
+    language: "en-US"
+    text_size: "large"
+    dark_mode: true
+    description: "英文 iPhone 14 Pro Max 用户，大字体"
+
+  # 场景 3: iPad
+  - device: "iPad_Pro_12_9"
+    language: "zh-TW"
+    text_size: "normal"
+    dark_mode: false
+    description: "繁体中文 iPad Pro 用户"
+
+# 配置说明：
+#
+# device: 设备型号
+#   Android: Pixel_6, Pixel_7, Samsung_Galaxy_S21, OnePlus_9, Pixel_Tablet
+#   iOS: iPhone_14, iPhone_14_Pro_Max, iPad_Pro_12_9
+#   Web: iPhone_14, Pixel_6, iPad_Pro
+#
+# language: 系统语言（ISO 639-1）
+#   zh-CN (简体中文), zh-TW (繁体中文), en-US (英语)
+#   ja-JP (日语), ko-KR (韩语), es-ES (西班牙语)
+#   fr-FR (法语), de-DE (德语), pt-BR (葡萄牙语)
+#
+# text_size: 文字大小
+#   small, normal, large, xlarge
+#
+# dark_mode: 深色模式
+#   true, false
+#
+# is_tablet: 是否为平板（仅 Android）
+#   true, false

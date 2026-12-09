@@ -1,0 +1,67 @@
+name: Web AI Testing (Browser)
+
+# 适用于 Web 应用的 AI 测试
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  web-testing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # 1. 检出代码
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. 设置 Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. 安装依赖
+      - name: Install dependencies
+        run: npm install
+
+      # 4. 构建应用
+      - name: Build application
+        run: npm run build
+
+      # 5. 启动开发服务器（后台运行）
+      - name: Start development server
+        run: |
+          npm run start &
+          sleep 10
+          curl http://localhost:3000 || echo "Server not ready yet"
+
+      # 6. 安装 mobile-agent-testers
+      - name: Install mobile-agent-testers
+        run: npm install -g mobile-agent-testers
+
+      # 7. 运行浏览器 AI 测试
+      - name: Run Web AI Tests
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mobile-agent-testers \
+            --platform web \
+            --url http://localhost:3000 \
+            --web-personas "
+              device=iPhone_14,language=zh-CN,dark_mode=false;
+              device=Pixel_6,language=en-US,dark_mode=true;
+              device=iPad_Pro,language=zh-CN,dark_mode=false
+            "
+
+      # 8. 上传测试报告
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-reports-${{ github.run_number }}
+          path: |
+            reports/
+            screenshots/
+          retention-days: 30
