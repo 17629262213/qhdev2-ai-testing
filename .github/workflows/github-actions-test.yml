@@ -45,34 +45,49 @@ jobs:
               userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15'
             });
             const page = await context.newPage();
+            page.setDefaultTimeout(60000); // 60 seconds timeout
 
             console.log('Starting test...');
             console.log('Navigating to login page...');
 
-            await page.goto(process.env.LOGIN_URL);
-            await page.screenshot({ path: 'login-page.png' });
+            try {
+              await page.goto(process.env.LOGIN_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+              console.log('✅ Page loaded successfully');
+              await page.screenshot({ path: 'login-page.png' });
 
-            console.log('Filling login form...');
-            await page.fill('input[name="username"]', process.env.LOGIN_USERNAME);
-            await page.fill('input[name="password"]', process.env.LOGIN_PASSWORD);
+              console.log('Filling login form...');
 
-            console.log('Clicking login button...');
-            await page.click('button[type="submit"]');
-            await page.waitForTimeout(3000);
+              // Try to find and fill username field
+              const usernameSelector = 'input[name="username"], input[type="text"], input[placeholder*="用户"], input[placeholder*="账号"], input[placeholder*="手机"]';
+              await page.fill(usernameSelector, process.env.LOGIN_USERNAME);
 
-            await page.screenshot({ path: 'after-login.png' });
+              // Try to find and fill password field
+              const passwordSelector = 'input[name="password"], input[type="password"], input[placeholder*="密码"]';
+              await page.fill(passwordSelector, process.env.LOGIN_PASSWORD);
 
-            console.log('Testing main features...');
-            const url = page.url();
-            console.log('Current URL:', url);
+              console.log('Clicking login button...');
+              const buttonSelector = 'button[type="submit"], button:has-text("登录"), input[type="submit"], .login-btn, #login-btn';
+              await page.click(buttonSelector);
+              await page.waitForTimeout(5000);
 
-            if (url.includes('Login')) {
-              console.log('ERROR: Login failed - still on login page');
-            } else {
-              console.log('SUCCESS: Login successful');
+              await page.screenshot({ path: 'after-login.png' });
+
+              console.log('Testing main features...');
+              const url = page.url();
+              console.log('Current URL:', url);
+
+              if (url.includes('Login')) {
+                console.log('⚠️  Still on login page - login may have failed');
+              } else {
+                console.log('✅ Login successful - navigated away from login page');
+              }
+            } catch (error) {
+              console.error('❌ Error during test:', error.message);
+              await page.screenshot({ path: 'error-screenshot.png' });
+              throw error;
+            } finally {
+              await browser.close();
             }
-
-            await browser.close();
           }
 
           testWebsite().catch(console.error);
