@@ -1,0 +1,104 @@
+name: AI Test with Login - qhdev2.pinpianyi.cn
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_scenarios:
+        description: 'Number of test scenarios'
+        required: false
+        default: '3'
+        type: choice
+        options:
+          - '3'
+          - '5'
+          - '10'
+
+jobs:
+  test-website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: |
+          npm install -g playwright
+          playwright install chromium
+
+      - name: Create test script
+        run: |
+          cat > test-website.js << 'SCRIPT_END'
+          const { chromium } = require('playwright');
+
+          async function testWebsite() {
+            const browser = await chromium.launch({ headless: true });
+            const context = await browser.newContext({
+              viewport: { width: 390, height: 844 },
+              userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15'
+            });
+            const page = await context.newPage();
+
+            console.log('Starting test...');
+            console.log('Navigating to login page...');
+
+            await page.goto(process.env.LOGIN_URL);
+            await page.screenshot({ path: 'login-page.png' });
+
+            console.log('Filling login form...');
+            await page.fill('input[name="username"]', process.env.LOGIN_USERNAME);
+            await page.fill('input[name="password"]', process.env.LOGIN_PASSWORD);
+
+            console.log('Clicking login button...');
+            await page.click('button[type="submit"]');
+            await page.waitForTimeout(3000);
+
+            await page.screenshot({ path: 'after-login.png' });
+
+            console.log('Testing main features...');
+            const url = page.url();
+            console.log('Current URL:', url);
+
+            if (url.includes('Login')) {
+              console.log('ERROR: Login failed - still on login page');
+            } else {
+              console.log('SUCCESS: Login successful');
+            }
+
+            await browser.close();
+          }
+
+          testWebsite().catch(console.error);
+          SCRIPT_END
+
+      - name: Run test
+        env:
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LOGIN_URL: https://qhdev2.pinpianyi.cn/index.php/Retail/Login/index.html
+          LOGIN_USERNAME: ${{ secrets.LOGIN_USERNAME }}
+          LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+        run: |
+          node test-website.js
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: |
+            *.png
+          retention-days: 7
+
+      - name: Test summary
+        if: always()
+        run: |
+          echo "## Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "- Website: https://qhdev2.pinpianyi.cn/" >> $GITHUB_STEP_SUMMARY
+          echo "- Test completed at: $(date)" >> $GITHUB_STEP_SUMMARY

@@ -21,6 +21,10 @@ test-results/
 secrets.yml
 credentials.json
 
+# Local test scripts with credentials
+run-local-test-with-login.ps1
+login-config.env
+
 # Android
 *.apk
 *.aab
