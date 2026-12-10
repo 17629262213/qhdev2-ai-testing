@@ -29,6 +29,7 @@ jobs:
 
       - name: Install Playwright
         run: |
+          npm init -y
           npm install playwright
           npx playwright install chromium
 
