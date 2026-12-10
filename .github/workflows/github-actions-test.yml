@@ -29,8 +29,8 @@ jobs:
 
       - name: Install Playwright
         run: |
-          npm install -g playwright
-          playwright install chromium
+          npm install playwright
+          npx playwright install chromium
 
       - name: Create test script
         run: |
