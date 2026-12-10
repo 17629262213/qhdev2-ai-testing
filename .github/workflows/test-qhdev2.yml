@@ -1,0 +1,151 @@
+name: Test qhdev2.pinpianyi.cn
+
+# 测试 https://qhdev2.pinpianyi.cn/ 网站
+on:
+  workflow_dispatch:
+    inputs:
+      test_scenarios:
+        description: '测试场景数量'
+        required: false
+        default: '3'
+        type: choice
+        options:
+          - '3'
+          - '5'
+          - '10'
+
+  # 也可以定时运行（可选）
+  # schedule:
+  #   - cron: '0 2 * * *'  # 每天凌晨2点运行
+
+jobs:
+  web-testing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # 1. 检出代码（获取配置文件）
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. 设置 Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. 安装 mobile-agent-testers
+      - name: Install mobile-agent-testers
+        run: npm install -g mobile-agent-testers
+
+      # 4. 测试网站是否可访问
+      - name: Check website accessibility
+        run: |
+          echo "🔍 检查网站是否可访问..."
+          curl -I https://qhdev2.pinpianyi.cn/ || echo "⚠️ 网站可能需要认证或VPN"
+
+      # 5. 运行 AI 测试 - 3个场景（中文用户为主）
+      - name: Run AI Tests (3 scenarios)
+        if: github.event.inputs.test_scenarios == '3' || github.event.inputs.test_scenarios == ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mobile-agent-testers \
+            --platform web \
+            --url https://qhdev2.pinpianyi.cn/ \
+            --web-personas "
+              device=iPhone_14,language=zh-CN,dark_mode=false;
+              device=Pixel_7,language=zh-CN,dark_mode=true;
+              device=iPad_Pro,language=zh-CN,dark_mode=false
+            " \
+            --max-duration 30m
+
+      # 6. 运行 AI 测试 - 5个场景
+      - name: Run AI Tests (5 scenarios)
+        if: github.event.inputs.test_scenarios == '5'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mobile-agent-testers \
+            --platform web \
+            --url https://qhdev2.pinpianyi.cn/ \
+            --web-personas "
+              device=iPhone_14,language=zh-CN,dark_mode=false;
+              device=iPhone_14_Pro_Max,language=zh-CN,dark_mode=true;
+              device=Pixel_7,language=zh-CN,dark_mode=false;
+              device=Samsung_Galaxy_S21,language=en-US,dark_mode=true;
+              device=iPad_Pro,language=zh-CN,dark_mode=false
+            " \
+            --max-duration 40m
+
+      # 7. 运行 AI 测试 - 10个场景
+      - name: Run AI Tests (10 scenarios)
+        if: github.event.inputs.test_scenarios == '10'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mobile-agent-testers \
+            --platform web \
+            --url https://qhdev2.pinpianyi.cn/ \
+            --web-personas "
+              device=iPhone_14,language=zh-CN,text_size=normal,dark_mode=false;
+              device=iPhone_14,language=zh-CN,text_size=large,dark_mode=false;
+              device=iPhone_14_Pro_Max,language=zh-CN,text_size=normal,dark_mode=true;
+              device=Pixel_7,language=zh-CN,text_size=normal,dark_mode=false;
+              device=Pixel_7,language=zh-CN,text_size=small,dark_mode=true;
+              device=Samsung_Galaxy_S21,language=en-US,text_size=normal,dark_mode=false;
+              device=Samsung_Galaxy_S21,language=zh-CN,text_size=large,dark_mode=true;
+              device=iPad_Pro,language=zh-CN,text_size=normal,dark_mode=false;
+              device=iPad_Pro,language=zh-CN,text_size=large,dark_mode=true;
+              device=iPad_Mini,language=zh-TW,text_size=normal,dark_mode=false
+            " \
+            --max-duration 60m
+
+      # 8. 上传测试报告
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qhdev2-test-reports-${{ github.run_number }}
+          path: |
+            reports/
+            screenshots/
+            logs/
+          retention-days: 30
+
+      # 9. 生成测试摘要
+      - name: Generate test summary
+        if: always()
+        run: |
+          echo "## 🤖 qhdev2.pinpianyi.cn AI 测试报告" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **测试网站**: https://qhdev2.pinpianyi.cn/" >> $GITHUB_STEP_SUMMARY
+          echo "- **测试场景数**: ${{ github.event.inputs.test_scenarios || '3' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **运行时间**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")" >> $GITHUB_STEP_SUMMARY
+          echo "- **触发者**: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          if [ -d "reports" ]; then
+            REPORT_COUNT=$(find reports -name "*.md" 2>/dev/null | wc -l)
+            echo "### 📊 测试结果" >> $GITHUB_STEP_SUMMARY
+            echo "- 生成报告数: $REPORT_COUNT" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+
+            # 列出发现的问题（如果有）
+            if [ $REPORT_COUNT -gt 0 ]; then
+              echo "### 🐛 发现的问题" >> $GITHUB_STEP_SUMMARY
+              find reports -name "*.md" -exec echo "#### $(basename {})" \; -exec head -20 {} \; -exec echo "" \; >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
+            fi
+          else
+            echo "⚠️ 未找到测试报告目录" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      # 10. 通知测试完成（可选，如果配置了）
+      - name: Post test completion status
+        if: always()
+        run: |
+          if [ -d "reports" ]; then
+            echo "✅ 测试完成，请查看 Artifacts 下载报告"
+          else
+            echo "⚠️ 测试可能未正常完成"
+          fi
